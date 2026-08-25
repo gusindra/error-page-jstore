@@ -1,0 +1,229 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+
+const errorCode = Astro.url.searchParams.get('error') || '404';
+const requestedUrl = Astro.url.searchParams.get('url') || Astro.url.origin;
+
+type Banner = {
+    badge: string;
+    title: string;
+    description: string;
+    advertiser: string;
+    image: string;
+    link: string;
+};
+
+const fallbackBanner: Banner = {
+    badge: 'LIMITED OFFER',
+    title: 'Promo today',
+    description: 'Get 50% off Pro plans. Build faster with our new web package.',
+    advertiser: 'Jarvis Network',
+    image: '',
+    link: '#'
+};
+
+let banners: Banner[] = [fallbackBanner];
+
+try {
+        const paramValue = Astro.url.searchParams.get('url');
+        
+        if (paramValue) {
+            const urlObj = new URL(
+                paramValue.startsWith('http') ? paramValue : 'https://' + paramValue
+            );
+            
+            const response = await fetch(urlObj.origin.toString()+'/api/v3/banner');
+            console.log(response);
+            if (response.ok) {
+                const payload = await response.json();
+                const items = Array.isArray(payload?.data?.result)
+                    ? payload.data.result
+                    : [];
+
+                banners = items.map((item: Record<string, unknown>) => ({
+                    badge: fallbackBanner.badge,
+                    title: String(item.title || fallbackBanner.title),
+                    description: String(item.meta || ''),
+                    advertiser: fallbackBanner.advertiser,
+                    image: String(item.gambar || ''),
+                    link: String(item.url || '#')
+                }));
+
+                if (banners.length === 0) banners = [fallbackBanner];
+            }
+        }
+    } catch (error) {
+        console.log('Banner fetch error:', error);
+        banners = [fallbackBanner];
+    }
+---
+
+<Layout title={`Error ${errorCode} - Page Not Found`}>
+    <div class="">
+        <div class="bg-grid"></div>
+        <div class="bg-vignette"></div>
+
+        <header class="relative z-10 border-b border-neutral-800 backdrop-blur-sm">
+            <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-3">
+                    
+                </div>
+                <div class="flex items-center gap-4 text-sm text-neutral-400">
+                    <div class="flex items-center gap-2">
+                        <div class="pulse-dot"></div>
+                        <span class="hidden sm:inline">Systems Online</span>
+                    </div>
+                    <span class="hidden opacity-40 md:inline">|</span>
+                    <span class="hidden font-mono text-xs md:inline" id="time">--:--:--</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="relative z-10 mx-auto max-w-7xl px-6 py-12 md:py-20">
+            <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+                <section class="lg:col-span-7">
+                    <div class="mb-8 inline-flex items-center gap-3 rounded-full border border-neutral-700 bg-neutral-950 px-4 py-2 backdrop-blur-sm">
+                        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-white"></span>
+                        <span class="font-mono text-[11px] tracking-widest text-neutral-400">ERROR_CODE: {errorCode} - RESOURCE_NOT_FOUND</span>
+                    </div>
+
+                    <h1 class="font-display mb-6 font-extrabold leading-none tracking-tighter" style="font-size: clamp(110px, 17vw, 200px);">
+                        <span class="glitch" data-text={errorCode}>{errorCode}</span>
+                    </h1>
+                    <h2 class="font-display mb-4 text-2xl font-bold md:text-3xl">This page wandered off the grid.</h2>
+                    <p class="mb-8 max-w-xl text-base leading-relaxed text-neutral-400 md:text-lg">
+                        The URL you requested could not be located on our servers. It may have been moved, deleted, or never existed at all. Let's get you back on track.
+                    </p>
+                    <p class="mb-8 max-w-xl break-all font-mono text-sm text-neutral-500">Requested URL: {requestedUrl}</p>
+
+                    <div class="mb-10 flex flex-wrap gap-3">
+                        <button onclick="goHome()" class="btn-primary flex items-center gap-2 rounded-lg px-6 py-3 font-semibold">&#8962; Back to Home</button>
+                        <button onclick="goBack()" class="btn-secondary flex items-center gap-2 rounded-lg px-6 py-3 font-semibold">&#8592; Previous Page</button>
+                        <button onclick="refreshPage()" class="btn-secondary flex items-center gap-2 rounded-lg px-6 py-3 font-semibold">&#8635; Try Again</button>
+                    </div>
+
+                    <div class="relative max-w-xl hidden">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500">&#8981;</span>
+                        <input type="text" id="searchInput" placeholder="Search the site..." class="w-full rounded-lg border border-neutral-700 bg-neutral-950 py-3 pl-12 pr-20 text-white placeholder-neutral-500 transition-colors focus:border-white" aria-label="Search the site" />
+                        <kbd class="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-neutral-700 bg-black px-2 py-1 font-mono text-[10px] text-neutral-400">Ctrl K</kbd>
+                    </div>
+
+                </section>
+
+                <aside class="space-y-6 lg:col-span-5">
+                    {banners.map((banner) => (
+                    <div class="ad-card rounded-2xl p-5">
+                        <div class="ad-stripe -mx-5 -mt-5 mb-4 flex items-center justify-between border-b border-neutral-800 px-5 py-2.5">
+                            <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-neutral-400">Advertisement - Sponsored</span>
+                            <button class="text-neutral-500 transition-colors hover:text-white" aria-label="Close ad">&#10005;</button>
+                        </div>
+                        <div class="mt-4 flex gap-4">
+                            {banner.image ? <img default-src="https://cdn-jarvis-store.oss-ap-southeast-5.aliyuncs.com/example-upload/galeri/20160725-131813.jpg" src={banner.image} alt="" class="h-24 w-24 flex-shrink-0 rounded-xl object-cover" /> : <div class="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-xl bg-white text-3xl text-black">&#128640;</div>}
+                            <div class="min-w-0 flex-1">
+                                <p class="mb-1.5 text-[10px] font-bold tracking-widest text-white hidden">{banner.badge}</p>
+                                <h3 class="font-display mb-2 text-lg font-bold leading-tight">{banner.title}</h3>
+                                <p class="mb-3 text-sm leading-relaxed text-neutral-400">{banner.meta}</p>
+                                <a href={banner.link} onclick="adClick(event)" class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:text-neutral-300 justify-center">Learn More &#8594;</a>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between border-t border-neutral-800 pt-4 text-[11px] text-neutral-500">
+                            <span>Ads by {banner.advertiser}</span>
+                            <span>Why this ad? - Privacy</span>
+                        </div>
+                    </div>
+                    ))}
+                </aside>
+            </div>
+        </main>
+
+        <div id="toast" class="toast"><span id="toastMessage" class="text-sm font-medium">Message</span></div>
+    </div>
+
+    <script is:inline>
+        let toastTimer;
+        function showToast(message) { const toast = document.getElementById('toast'); document.getElementById('toastMessage').textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2800); }
+        function goHome() {
+            const paramValue = new URLSearchParams(window.location.search).get('url');
+
+            if (paramValue) {
+                try {
+                    const urlObj = new URL(paramValue.startsWith('http') ? paramValue : 'https://' + paramValue);
+                    window.location.href = urlObj.origin;
+                    return;
+                } catch {
+                    showToast('Invalid destination URL');
+                }
+            }
+
+            window.location.href = '/';
+        }
+        function goBack() { if (window.history.length > 1) window.history.back(); else showToast('No previous page in history'); }
+        function refreshPage() { window.location.href = new URLSearchParams(window.location.search).get('url') || '/'; }
+        function adClick(event) {
+            event.preventDefault();
+            showToast('Redirect to '+event.currentTarget.href);
+            window.location.href = event.currentTarget.href;
+        }
+        function updateClock() { const now = new Date(); document.getElementById('time').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} UTC`; }
+        updateClock(); setInterval(updateClock, 1000);
+        document.getElementById('searchInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') { const query = event.target.value.trim(); showToast(query ? `Searching for "${query}"...` : 'Type something to search'); } });
+        document.addEventListener('keydown', (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); document.getElementById('searchInput').focus(); } });
+        document.addEventListener('mousemove', (event) => { const glitch = document.querySelector('.glitch'); glitch.style.transform = `translate(${(event.clientX / window.innerWidth - 0.5) * 16}px, ${(event.clientY / window.innerHeight - 0.5) * 16}px)`; });
+    </script>
+    <script>
+    atOptions = {
+        'key' : 'ce71ebc2ee6482dee571f89e199f65d2',
+        'format' : 'iframe',
+        'height' : 250,
+        'width' : 300,
+        'params' : {}
+    };
+    </script>
+    <script src="https://www.highrevenueformat.com/ce71ebc2ee6482dee571f89e199f65d2/invoke.js"></script>
+    <script>
+    atOptions = {
+        'key' : '04f8fa0bec577a4f60a61ae398e52d6d',
+        'format' : 'iframe',
+        'height' : 300,
+        'width' : 160,
+        'params' : {}
+    };
+    </script>
+    <script src="https://www.highrevenueformat.com/04f8fa0bec577a4f60a61ae398e52d6d/invoke.js"></script>
+</Layout>
+
+<style is:global>
+    :root { --border: #262626; --border-strong: #404040; --muted-2: #525252; }
+    .page-shell { position: relative; min-height: 100%; background: #000; color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; }
+    .font-display { font-family: Georgia, serif; }
+    .font-mono, .code-window { font-family: 'Courier New', monospace; }
+    .bg-grid, .bg-vignette { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .bg-grid { background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%); }
+    .bg-vignette { background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.04), transparent 50%); }
+    .glitch { position: relative; display: inline-block; }
+    .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; }
+    .glitch::before { color: #fff; z-index: -1; animation: glitch 3s infinite; opacity: .4; }
+    .glitch::after { color: #525252; z-index: -2; animation: glitch-reverse 3s infinite; opacity: .6; }
+    @keyframes glitch { 20% { transform: translate(-3px, 2px); } 40% { transform: translate(-2px, -2px); } 60% { transform: translate(3px, 2px); } 80% { transform: translate(2px, -1px); } }
+    @keyframes glitch-reverse { 20% { transform: translate(3px, -2px); } 40% { transform: translate(2px, 2px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(-2px, 1px); } }
+    .pulse-dot { width: 8px; height: 8px; position: relative; border-radius: 50%; background: #fff; }
+    .pulse-dot::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: #fff; opacity: .4; animation: pulse 2s infinite; }
+    @keyframes pulse { to { transform: scale(2.2); opacity: 0; } }
+    .btn-primary { background: #fff; color: #000; transition: all .25s ease; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px -10px rgba(255,255,255,.35); }
+    .btn-secondary { border: 1px solid var(--border-strong); color: #fff; transition: all .25s ease; }
+    .btn-secondary:hover, .quick-link:hover { border-color: #fff; background: rgba(255,255,255,.04); }
+    .quick-link { display: inline-block; border: 1px solid #262626; border-radius: 999px; background: #0a0a0a; padding: .5rem 1rem; color: #d4d4d4; font-size: .875rem; text-decoration: none; transition: all .25s ease; }
+    .ad-card, .code-window { position: relative; border: 1px solid var(--border-strong); background: #0f0f0f; }
+    .ad-stripe { background-image: repeating-linear-gradient(45deg, transparent, transparent 6px, rgba(255,255,255,.08) 6px, rgba(255,255,255,.08) 7px); }
+    .progress-bar { height: 3px; overflow: hidden; border-radius: 2px; background: var(--border); }
+    .progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #fff, #a3a3a3); animation: progress 3s ease-in-out infinite; }
+    @keyframes progress { 0%, 100% { width: 30%; } 50% { width: 85%; } }
+    .code-line { display: flex; gap: 14px; padding: 4px 16px; font-family: 'Courier New', monospace; font-size: 13px; }
+    .line-num { min-width: 22px; color: var(--muted-2); user-select: none; }
+    .toast { position: fixed; right: 32px; bottom: 32px; z-index: 100; transform: translateY(140%); border-radius: 12px; background: #fff; color: #000; padding: 14px 22px; transition: transform .4s ease; }
+    .toast.show { transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
